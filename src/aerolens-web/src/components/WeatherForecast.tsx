@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { getWeatherForecast, isRateLimitError, type ForecastDay } from '../lib/api'
 
 interface Props {
@@ -22,8 +22,8 @@ export function WeatherForecast({ lat, lon, compact = false }: Props) {
   const toggleExpanded = useCallback(() => setExpanded(prev => !prev), [])
 
   // Stabilize coordinates to prevent API spam
-  const stableLat = useMemo(() => roundCoord(lat), [Math.round(lat * 100)])
-  const stableLon = useMemo(() => roundCoord(lon), [Math.round(lon * 100)])
+  const stableLat = roundCoord(lat)
+  const stableLon = roundCoord(lon)
 
   // Track last fetch time to enforce minimum interval
   const lastFetchRef = useRef<number>(0)

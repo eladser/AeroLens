@@ -59,8 +59,8 @@ export function DisruptionAssistant({ lat, lon, onAirportSuggest }: Props) {
   const style = levelStyles[status.level]
 
   // Stabilize coordinates to prevent API spam
-  const stableLat = useMemo(() => roundCoord(lat), [Math.round(lat * 100)])
-  const stableLon = useMemo(() => roundCoord(lon), [Math.round(lon * 100)])
+  const stableLat = roundCoord(lat)
+  const stableLon = roundCoord(lon)
 
   // Track last fetch time to enforce minimum interval
   const lastFetchRef = useRef<number>(0)
