@@ -147,7 +147,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Refs for timeout management
   const timeoutRef = useRef<number | null>(null)
   const warningRef = useRef<number | null>(null)
-  const lastActivityRef = useRef<number>(Date.now())
+  const lastActivityRef = useRef<number>(0)
 
   // Reset the inactivity timer
   const resetInactivityTimer = useCallback(() => {
