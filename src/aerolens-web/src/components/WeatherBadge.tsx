@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useRef } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { getWeather, type WeatherResponse } from '../lib/api'
 import { WeatherSkeleton } from './Skeleton'
 
@@ -18,8 +18,8 @@ export function WeatherBadge({ lat, lon }: Props) {
   const [loading, setLoading] = useState(true)
 
   // Stabilize coordinates to prevent API spam
-  const stableLat = useMemo(() => roundCoord(lat), [Math.round(lat * 100)])
-  const stableLon = useMemo(() => roundCoord(lon), [Math.round(lon * 100)])
+  const stableLat = roundCoord(lat)
+  const stableLon = roundCoord(lon)
 
   // Track last fetch time to enforce minimum interval
   const lastFetchRef = useRef<number>(0)
