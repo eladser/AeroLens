@@ -199,7 +199,7 @@ export function AircraftMarkers({ onSelect, selectedId, onDataUpdate, onSelected
     const airborneLimit = Math.min(airborne.length, Math.floor(MAX_MARKERS * 0.8))
     const groundLimit = Math.min(ground.length, MAX_MARKERS - airborneLimit)
 
-    let limited = [
+    const limited = [
       ...airborne.slice(0, airborneLimit),
       ...ground.slice(0, groundLimit)
     ]
