@@ -50,7 +50,7 @@ AeroLens is a free, open-source flight tracking platform that combines real-time
 - **PWA** with service worker and push notifications
 
 ### Backend
-- **ASP.NET Core 8** with minimal APIs
+- **ASP.NET Core 10** with minimal APIs
 - **SignalR** hub for WebSocket connections
 - **In-memory caching** with configurable TTL
 - **Multi-provider AI** (Groq → Mistral → Gemini fallback)
@@ -68,7 +68,7 @@ AeroLens is a free, open-source flight tracking platform that combines real-time
 ## Quick Start
 
 ### Prerequisites
-- [.NET 8 SDK](https://dotnet.microsoft.com/download)
+- [.NET 10 SDK](https://dotnet.microsoft.com/download)
 - [Node.js 20+](https://nodejs.org/)
 
 ### Development
