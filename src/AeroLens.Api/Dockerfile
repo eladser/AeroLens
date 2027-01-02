@@ -1,5 +1,5 @@
 # Build stage
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 # Copy csproj and restore dependencies
@@ -11,18 +11,14 @@ COPY . .
 RUN dotnet publish -c Release -o /app/publish --no-restore
 
 # Runtime stage
-FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
-
-# Create non-root user for security
-RUN adduser --disabled-password --gecos '' appuser
 
 # Copy published app
 COPY --from=build /app/publish .
 
-# Set ownership to non-root user
-RUN chown -R appuser:appuser /app
-USER appuser
+# Non-root user that ships with the image
+USER $APP_UID
 
 # Expose port
 EXPOSE 8080
