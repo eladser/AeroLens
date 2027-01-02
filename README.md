@@ -144,7 +144,7 @@ All APIs used have generous free tiers:
 | API | Purpose | Free Limit |
 |-----|---------|------------|
 | [OpenSky Network](https://opensky-network.org/) | Aircraft positions (primary) | 4,000 req/day |
-| [AdsB.lol](https://www.adsb.lol/) | Aircraft positions (fallback) | Unlimited |
+| [AdsB.lol](https://www.adsb.lol/) | Aircraft positions (fallback, Europe and US) | About 10 req/min |
 | [Open-Meteo](https://open-meteo.com/) | Weather (primary) | Unlimited |
 | [OpenWeatherMap](https://openweathermap.org/) | Weather (fallback) | 1,000 req/day |
 | [Groq](https://groq.com/) | AI predictions | 30 req/min |

@@ -22,6 +22,8 @@
 - Added rate limit error handling with user-friendly messages
 - Weather API 429 errors now show "temporarily unavailable" instead of failing silently
 - Delay predictions show rate limit state instead of infinite loading
+- A slow or broken OpenSky response no longer shuts down the API
+- The adsb.lol fallback loads 8 busy areas in Europe and the US, since adsb.lol now caps a request at 250 nm
 
 ### Code Quality
 - Reduced tooltip delay from 300ms to 150ms for snappier feel

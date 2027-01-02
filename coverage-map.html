@@ -19,9 +19,8 @@
 <body>
   <div id="map"></div>
   <div class="legend">
-    <div style="font-weight:600; margin-bottom:8px;">adsb.lol Coverage (1 query @ 11,000nm)</div>
-    <div><span style="background:rgba(14,165,233,0.3);border:2px solid #0ea5e9;"></span> 11,000nm radius (full globe)</div>
-    <div><span style="background:#ef4444;"></span> Query center point (0,0)</div>
+    <div style="font-weight:600; margin-bottom:8px;">adsb.lol fallback coverage</div>
+    <div><span style="background:rgba(14,165,233,0.3);border:2px solid #0ea5e9;"></span> 250nm radius per request</div>
     <div style="margin-top:8px; color:#64748b;" id="info"></div>
   </div>
   <script>
@@ -32,25 +31,28 @@
 
     const NM_TO_METERS = 1852;
 
-    // Single query at 11,000nm from (0,0) covers the entire globe
-    L.circle([0, 0], {
-      radius: 11000 * NM_TO_METERS,
-      color: '#0ea5e9',
-      weight: 1.5,
-      fillColor: '#0ea5e9',
-      fillOpacity: 0.06,
-      dashArray: '4 4',
-    }).addTo(map).bindTooltip('Global query (11,000nm)', { permanent: false, direction: 'top' });
+    // Same list as BusyAreas in AdsbLolClient.cs
+    const areas = [
+      ['London', 51.5, -0.1],
+      ['Frankfurt', 50, 8.6],
+      ['Madrid', 40.4, -3.7],
+      ['Rome', 41.9, 12.5],
+      ['New York', 40.7, -74],
+      ['Atlanta', 33.7, -84.4],
+      ['Chicago', 41.9, -87.9],
+      ['Los Angeles', 34, -118.3],
+    ];
+    for (const [name, lat, lon] of areas) {
+      L.circle([lat, lon], {
+        radius: 250 * NM_TO_METERS,
+        color: '#0ea5e9',
+        weight: 1.5,
+        fillColor: '#0ea5e9',
+        fillOpacity: 0.15,
+      }).addTo(map).bindTooltip(name, { direction: 'top' });
+    }
 
-    L.circleMarker([0, 0], {
-      radius: 5,
-      color: '#ef4444',
-      fillColor: '#ef4444',
-      fillOpacity: 1,
-      weight: 0,
-    }).addTo(map);
-
-    document.getElementById('info').textContent = '1 query, 11,000nm radius, ~4,600 aircraft';
+    document.getElementById('info').textContent = areas.length + ' requests, once a minute';
   </script>
 </body>
 </html>

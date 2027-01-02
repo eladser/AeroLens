@@ -2,11 +2,24 @@ using System.Text.Json;
 
 namespace AeroLens.Api.Services;
 
-// adsb.lol API - Unlimited, no auth required
+// adsb.lol API - no auth, about 10 requests a minute, 250 nm per request
 // Docs: https://api.adsb.lol/docs
 public class AdsbLolClient(HttpClient http, ILogger<AdsbLolClient> log)
 {
     private const string ApiBaseUrl = "https://api.adsb.lol/v2";
+
+    // The busiest 250 nm circles. Keep it under 10, see the limit above
+    private static readonly (double Lat, double Lon)[] BusyAreas =
+    [
+        (51.5, -0.1),   // London
+        (50.0, 8.6),    // Frankfurt
+        (40.4, -3.7),   // Madrid
+        (41.9, 12.5),   // Rome
+        (40.7, -74.0),  // New York
+        (33.7, -84.4),  // Atlanta
+        (41.9, -87.9),  // Chicago
+        (34.0, -118.3)  // Los Angeles
+    ];
 
     public async Task<IReadOnlyList<AircraftState>> GetAircraftInRadiusAsync(
         double lat, double lon, int radiusNm = 250, CancellationToken ct = default)
@@ -48,15 +61,10 @@ public class AdsbLolClient(HttpClient http, ILogger<AdsbLolClient> log)
         }
     }
 
-    public async Task<IReadOnlyList<AircraftState>> GetGlobalAircraftAsync(CancellationToken ct = default)
+    public async Task<IReadOnlyList<AircraftState>> GetBusyAreasAsync(CancellationToken ct = default)
     {
-        // Single query with max radius covers the entire globe (~4,600 aircraft)
-        // The API has no radius cap - 10,800nm = half Earth's circumference = full coverage
-        var result = await GetAircraftInRadiusAsync(0, 0, 11000, ct);
-
-        log.LogInformation("adsb.lol global query: {Count} aircraft", result.Count);
-
-        return result;
+        var areas = await Task.WhenAll(BusyAreas.Select(a => GetAircraftInRadiusAsync(a.Lat, a.Lon, ct: ct)));
+        return areas.SelectMany(a => a).DistinctBy(a => a.Icao24).ToList(); // the circles overlap
     }
 
     private static AircraftState ParseAircraft(JsonElement ac)
@@ -113,7 +121,7 @@ public class AdsbLolClient(HttpClient http, ILogger<AdsbLolClient> log)
             var count = doc.RootElement.TryGetProperty("ac", out var ac)
                 ? ac.GetArrayLength() : 0;
 
-            return (true, $"OK - {count} aircraft (unlimited)");
+            return (true, $"OK - {count} aircraft");
         }
         catch (Exception ex)
         {

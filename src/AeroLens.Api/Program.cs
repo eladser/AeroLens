@@ -117,7 +117,7 @@ try
         })
         .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
 
-    ConfigureHttpClient(builder.Services.AddHttpClient<OpenSkyClient>());
+    ConfigureHttpClient(builder.Services.AddHttpClient<OpenSkyClient>(c => c.Timeout = TimeSpan.FromSeconds(20)));
     ConfigureHttpClient(builder.Services.AddHttpClient<AdsbLolClient>());
     ConfigureHttpClient(builder.Services.AddHttpClient<OpenMeteoClient>());
     ConfigureHttpClient(builder.Services.AddHttpClient<WeatherClient>());
