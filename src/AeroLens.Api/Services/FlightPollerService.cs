@@ -1,29 +1,34 @@
-using System.Diagnostics;
+using System.Text.Json;
 using Microsoft.AspNetCore.SignalR;
 
 namespace AeroLens.Api.Services;
 
 public class FlightPollerService(
+    AdsbFiClient adsbFi,
     OpenSkyClient openSky,
-    AdsbLolClient adsbLol,
     FlightCache cache,
+    Viewers viewers,
     IHubContext<AircraftHub> hub,
     ILogger<FlightPollerService> log) : BackgroundService
 {
-    private static readonly TimeSpan Interval = TimeSpan.FromSeconds(30);
-    private static readonly TimeSpan FallbackInterval = TimeSpan.FromMinutes(1); // adsb.lol allows about 10 requests a minute
-    private static readonly TimeSpan OpenSkyCooldown = TimeSpan.FromMinutes(5);
-    private const int MaxOpenSkyFailures = 3;
-    private int _openSkyFailures;
-    private DateTime _openSkyRetryAt;
+    // A world request costs 4 of OpenSky's 4,000 daily credits, so this lasts the whole day
+    private static readonly TimeSpan OpenSkyInterval = TimeSpan.FromSeconds(90);
+    private static readonly TimeSpan RetryInterval = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan AdsbFiCooldown = TimeSpan.FromMinutes(5);
+    private const int MaxFailedAreas = 3;
+    private DateTime _adsbFiRetryAt;
 
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
-        await Task.Delay(2000, ct); // let app start
-
         while (!ct.IsCancellationRequested)
         {
-            var delay = FallbackInterval;
+            if (!viewers.Any)
+            {
+                await Task.Delay(500, ct);
+                continue;
+            }
+
+            var delay = RetryInterval;
             try
             {
                 delay = await PollAsync(ct);
@@ -40,69 +45,84 @@ public class FlightPollerService(
     // Returns how long to wait before the next poll
     public async Task<TimeSpan> PollAsync(CancellationToken ct)
     {
-        var sw = Stopwatch.StartNew();
-        var states = await GetOpenSkyAsync(ct);
-        var fallback = states.Count == 0;
-        if (fallback)
-            states = await adsbLol.GetBusyAreasAsync(ct);
-        var source = fallback ? "adsb.lol" : "OpenSky";
-
-        if (states.Count > 0)
+        if (DateTime.UtcNow >= _adsbFiRetryAt)
         {
-            cache.Update(states);
-
-            var payload = new
-            {
-                timestamp = DateTime.UtcNow,
-                count = states.Count,
-                source,
-                aircraft = states.Select(a => new
-                {
-                    icao24 = a.Icao24,
-                    callsign = a.CallSign,
-                    lat = a.Latitude,
-                    lon = a.Longitude,
-                    altitude = a.Altitude,
-                    velocity = a.Velocity,
-                    heading = a.Heading,
-                    onGround = a.OnGround
-                })
-            };
-            await hub.Clients.All.SendAsync("AircraftUpdate", payload, ct);
-
-            log.LogInformation("[{Source}] Fetched {Count} aircraft in {Ms}ms",
-                source, states.Count, sw.ElapsedMilliseconds);
+            // going through the areas takes about 35 seconds, so the next round can start right away
+            if (await PollAdsbFiAsync(ct)) return TimeSpan.Zero;
+            _adsbFiRetryAt = DateTime.UtcNow + AdsbFiCooldown;
         }
-        else
-        {
-            log.LogWarning("No aircraft data from any source");
-        }
-
-        if (fallback) return FallbackInterval;
-        return sw.Elapsed < Interval ? Interval - sw.Elapsed : TimeSpan.Zero;
-    }
-
-    private async Task<IReadOnlyList<AircraftState>> GetOpenSkyAsync(CancellationToken ct)
-    {
-        if (DateTime.UtcNow < _openSkyRetryAt) return [];
 
         try
         {
             var states = await openSky.GetAllStatesAsync(ct);
-            _openSkyFailures = 0;
-            return states;
-        }
-        catch (Exception ex) when (!ct.IsCancellationRequested)
-        {
-            _openSkyFailures++;
-            log.LogWarning("OpenSky failed ({Failures}/{Max}), using adsb.lol: {Error}",
-                _openSkyFailures, MaxOpenSkyFailures, ex.Message);
-            if (_openSkyFailures >= MaxOpenSkyFailures)
+            if (states.Count > 0)
             {
-                _openSkyFailures = 0;
-                _openSkyRetryAt = DateTime.UtcNow + OpenSkyCooldown;
+                await PublishAsync(states, "OpenSky", ct);
+                return OpenSkyInterval;
             }
-            return [];
+            log.LogWarning("OpenSky returned no aircraft");
         }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException && !ct.IsCancellationRequested)
+        {
+            log.LogWarning("OpenSky failed: {Error}", ex.Message);
+        }
+
+        _adsbFiRetryAt = default; // both are down, try them both next time
+        return RetryInterval;
+    }
+
+    private async Task<bool> PollAdsbFiAsync(CancellationToken ct)
+    {
+        var planes = new Dictionary<string, AircraftState>(); // the areas overlap
+        var showEarly = !cache.IsFresh;
+        var failed = 0;
+
+        for (var i = 0; i < AdsbFiClient.Areas.Count; i++)
+        {
+            try
+            {
+                foreach (var plane in await adsbFi.GetAreaAsync(AdsbFiClient.Areas[i], ct))
+                    planes[plane.Icao24] = plane;
+            }
+            catch (Exception ex) when (!ct.IsCancellationRequested)
+            {
+                log.LogWarning("adsb.fi area {Area} failed: {Error}", i, ex.Message);
+                if (++failed == MaxFailedAreas) return false;
+            }
+
+            // don't leave the first visitor with an empty map for the whole round
+            if (showEarly && i is (4 or 14) && planes.Count > 0)
+                await PublishAsync([.. planes.Values], "adsb.fi", ct);
+        }
+
+        if (planes.Count == 0) return false;
+        await PublishAsync([.. planes.Values], "adsb.fi", ct);
+        return true;
+    }
+
+    private async Task PublishAsync(IReadOnlyList<AircraftState> states, string source, CancellationToken ct)
+    {
+        cache.Update(states);
+
+        var payload = new
+        {
+            timestamp = DateTime.UtcNow,
+            count = states.Count,
+            source,
+            aircraft = states.Select(a => new
+            {
+                icao24 = a.Icao24,
+                callsign = a.CallSign,
+                lat = a.Latitude,
+                lon = a.Longitude,
+                altitude = a.Altitude,
+                velocity = a.Velocity,
+                heading = a.Heading,
+                onGround = a.OnGround
+            })
+        };
+        await hub.Clients.All.SendAsync("AircraftUpdate", payload, ct);
+
+        log.LogInformation("[{Source}] {Count} aircraft", source, states.Count);
     }
 }

@@ -23,7 +23,9 @@
 - Weather API 429 errors now show "temporarily unavailable" instead of failing silently
 - Delay predictions show rate limit state instead of infinite loading
 - A slow or broken OpenSky response no longer shuts down the API
-- The adsb.lol fallback loads 8 busy areas in Europe and the US, since adsb.lol now caps a request at 250 nm
+- Aircraft come from adsb.fi, 30 busy areas about every 35 seconds, with OpenSky as the fallback
+- Aircraft are only fetched while someone has the map open
+- Dropped adsb.lol, which now allows 500 requests a day
 
 ### Code Quality
 - Reduced tooltip delay from 300ms to 150ms for snappier feel

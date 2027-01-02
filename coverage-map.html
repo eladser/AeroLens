@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>AeroLens - adsb.lol Coverage Map</title>
+  <title>AeroLens - adsb.fi Coverage Map</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
@@ -19,7 +19,7 @@
 <body>
   <div id="map"></div>
   <div class="legend">
-    <div style="font-weight:600; margin-bottom:8px;">adsb.lol fallback coverage</div>
+    <div style="font-weight:600; margin-bottom:8px;">adsb.fi coverage</div>
     <div><span style="background:rgba(14,165,233,0.3);border:2px solid #0ea5e9;"></span> 250nm radius per request</div>
     <div style="margin-top:8px; color:#64748b;" id="info"></div>
   </div>
@@ -31,16 +31,38 @@
 
     const NM_TO_METERS = 1852;
 
-    // Same list as BusyAreas in AdsbLolClient.cs
+    // Same list as Areas in AdsbFiClient.cs
     const areas = [
-      ['London', 51.5, -0.1],
-      ['Frankfurt', 50, 8.6],
-      ['Madrid', 40.4, -3.7],
-      ['Rome', 41.9, 12.5],
-      ['New York', 40.7, -74],
-      ['Atlanta', 33.7, -84.4],
-      ['Chicago', 41.9, -87.9],
-      ['Los Angeles', 34, -118.3],
+      ['Florida', 29, -82],
+      ['Appalachia', 37, -82],
+      ['New York', 42, -76],
+      ['Paris, Brussels, London', 49, 4],
+      ['Las Vegas', 36, -115],
+      ['Colorado', 38, -103],
+      ['Chicago', 42, -90],
+      ['Dallas', 33, -93],
+      ['Alps', 46, 14],
+      ['Spain', 42, -1],
+      ['Seattle', 47, -119],
+      ['South Texas', 29, -100],
+      ['San Francisco', 37, -122],
+      ['Lisbon', 38, -9],
+      ['Gulf coast', 32, -88],
+      ['Wyoming', 42, -109],
+      ['Berlin', 53, 15],
+      ['Ireland and Wales', 52, -3],
+      ['Kansas City', 40, -96],
+      ['Balkans', 44, 21],
+      ['Corsica', 42, 9],
+      ['Phoenix', 33, -110],
+      ['Istanbul', 41, 28.8],
+      ['Tel Aviv', 32, 34.9],
+      ['Dubai', 25.2, 55.3],
+      ['Delhi', 28.6, 77.2],
+      ['Bangkok', 13.7, 100.7],
+      ['Tokyo', 35.7, 139.7],
+      ['Sao Paulo', -23.5, -46.6],
+      ['Mexico City', 19.4, -99.1],
     ];
     for (const [name, lat, lon] of areas) {
       L.circle([lat, lon], {
@@ -52,7 +74,7 @@
       }).addTo(map).bindTooltip(name, { direction: 'top' });
     }
 
-    document.getElementById('info').textContent = areas.length + ' requests, once a minute';
+    document.getElementById('info').textContent = areas.length + ' requests, about every 35 seconds';
   </script>
 </body>
 </html>

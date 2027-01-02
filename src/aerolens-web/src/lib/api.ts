@@ -253,8 +253,8 @@ export async function getHealth(): Promise<HealthResponse> {
 export interface ApiHealthResponse {
   timestamp: string
   apis: {
-    openSky: { ok: boolean; message: string; primary: boolean }
-    adsbLol: { ok: boolean; message: string; fallback: boolean }
+    adsbFi: { ok: boolean; message: string; primary: boolean }
+    openSky: { ok: boolean; message: string; fallback: boolean }
     openMeteo: { ok: boolean; message: string; primary: boolean }
     openWeatherMap: { ok: boolean; message: string; fallback: boolean }
     groq: { ok: boolean; message: string; primary: boolean }

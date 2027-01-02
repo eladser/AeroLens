@@ -113,16 +113,18 @@ try
             PooledConnectionLifetime = TimeSpan.FromMinutes(5),
             PooledConnectionIdleTimeout = TimeSpan.FromMinutes(2),
             MaxConnectionsPerServer = 10,
+            AutomaticDecompression = System.Net.DecompressionMethods.All,
             EnableMultipleHttp2Connections = true
         })
         .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
 
     ConfigureHttpClient(builder.Services.AddHttpClient<OpenSkyClient>(c => c.Timeout = TimeSpan.FromSeconds(20)));
-    ConfigureHttpClient(builder.Services.AddHttpClient<AdsbLolClient>());
+    ConfigureHttpClient(builder.Services.AddHttpClient<AdsbFiClient>(c => c.Timeout = TimeSpan.FromSeconds(10)));
     ConfigureHttpClient(builder.Services.AddHttpClient<OpenMeteoClient>());
     ConfigureHttpClient(builder.Services.AddHttpClient<WeatherClient>());
     ConfigureHttpClient(builder.Services.AddHttpClient<GeminiClient>());
     builder.Services.AddSingleton<FlightCache>();
+    builder.Services.AddSingleton<Viewers>();
     builder.Services.AddSingleton<ResponseCache>();
     builder.Services.AddHostedService<FlightPollerService>();
     builder.Services.AddHostedService<CacheCleanupService>();
@@ -385,8 +387,9 @@ try
         return new { id, email };
     }).RequireAuthorization();
 
-    app.MapGet("/api/aircraft", (FlightCache cache) =>
+    app.MapGet("/api/aircraft", (FlightCache cache, Viewers viewers) =>
     {
+        viewers.Requested();
         var (states, lastUpdate) = cache.Get();
         return new
         {
@@ -597,27 +600,27 @@ try
         });
     }).RequireRateLimiting("predict").CacheOutput("Predict");
 
-    app.MapGet("/api/health/apis", async (OpenSkyClient openSky, AdsbLolClient adsbLol, OpenMeteoClient openMeteo, WeatherClient owm, GeminiClient gemini) =>
+    app.MapGet("/api/health/apis", async (OpenSkyClient openSky, AdsbFiClient adsbFi, OpenMeteoClient openMeteo, WeatherClient owm, GeminiClient gemini) =>
     {
         var openSkyTask = openSky.TestAsync();
-        var adsbLolTask = adsbLol.TestAsync();
+        var adsbFiTask = adsbFi.TestAsync();
         var openMeteoTask = openMeteo.TestAsync();
         var owmTask = owm.TestAsync();
         var groqTask = gemini.TestGroqAsync();
         var mistralTask = gemini.TestMistralAsync();
         var geminiTask = gemini.TestGeminiAsync();
 
-        await Task.WhenAll(openSkyTask, adsbLolTask, openMeteoTask, owmTask, groqTask, mistralTask, geminiTask);
+        await Task.WhenAll(openSkyTask, adsbFiTask, openMeteoTask, owmTask, groqTask, mistralTask, geminiTask);
 
         var openSkyResult = await openSkyTask;
-        var adsbLolResult = await adsbLolTask;
+        var adsbFiResult = await adsbFiTask;
         var openMeteoResult = await openMeteoTask;
         var owmResult = await owmTask;
         var groqResult = await groqTask;
         var mistralResult = await mistralTask;
         var geminiResult = await geminiTask;
 
-        var flightOk = openSkyResult.ok || adsbLolResult.ok;
+        var flightOk = adsbFiResult.ok || openSkyResult.ok;
         var weatherOk = openMeteoResult.ok || owmResult.ok;
         var aiOk = groqResult.ok || mistralResult.ok || geminiResult.ok;
 
@@ -626,8 +629,8 @@ try
             timestamp = DateTime.UtcNow,
             apis = new
             {
-                openSky = new { ok = openSkyResult.ok, message = openSkyResult.message, primary = true },
-                adsbLol = new { ok = adsbLolResult.ok, message = adsbLolResult.message, fallback = true },
+                adsbFi = new { ok = adsbFiResult.ok, message = adsbFiResult.message, primary = true },
+                openSky = new { ok = openSkyResult.ok, message = openSkyResult.message, fallback = true },
                 openMeteo = new { ok = openMeteoResult.ok, message = openMeteoResult.message, primary = true },
                 openWeatherMap = new { ok = owmResult.ok, message = owmResult.message, fallback = true },
                 groq = new { ok = groqResult.ok, message = groqResult.message, primary = true },
