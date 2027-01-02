@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace AeroLens.Api.Services;
 
-public class AircraftHub(FlightCache cache, ILogger<AircraftHub> logger) : Hub
+public class AircraftHub(FlightCache cache, Viewers viewers, ILogger<AircraftHub> logger) : Hub
 {
     public override async Task OnConnectedAsync()
     {
@@ -10,7 +10,7 @@ public class AircraftHub(FlightCache cache, ILogger<AircraftHub> logger) : Hub
         await Groups.AddToGroupAsync(Context.ConnectionId, "all");
 
         var (states, lastUpdate) = cache.Get();
-        if (states.Count > 0)
+        if (cache.IsFresh)
         {
             var payload = new
             {
@@ -33,11 +33,13 @@ public class AircraftHub(FlightCache cache, ILogger<AircraftHub> logger) : Hub
         }
 
         await base.OnConnectedAsync();
+        viewers.Connected(); // last, a failed connect never reaches OnDisconnectedAsync
     }
 
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
         logger.LogInformation("Client disconnected: {ConnectionId}", Context.ConnectionId);
+        viewers.Disconnected();
         await base.OnDisconnectedAsync(exception);
     }
 

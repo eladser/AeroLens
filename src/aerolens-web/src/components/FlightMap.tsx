@@ -588,7 +588,7 @@ export function FlightMap({ children, flyTo, followAircraft, followMode, onFollo
     >
       <TileLayer
         key={useLightTiles ? 'light' : 'dark'}
-        attribution='&copy; <a href="https://carto.com/">CARTO</a>'
+        attribution='&copy; <a href="https://carto.com/">CARTO</a> | Flights: <a href="https://adsb.fi/">adsb.fi</a>, <a href="https://opensky-network.org/">OpenSky</a>'
         url={tileUrl}
       />
       <FlyToHandler flyTo={flyTo} />
